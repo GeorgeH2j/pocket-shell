@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#163f36">
-<meta name="pocket-build" content="adf7fea97003">
+<meta name="pocket-build" content="0ac4d6e25b09">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="referrer" content="no-referrer">
@@ -84,7 +84,7 @@ input[type=checkbox]{accent-color:var(--deep);width:20px;height:20px;vertical-al
 .file-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:9px 13px;border:1px dashed #b9cbc3;border-radius:12px;font-size:14px;font-weight:600;color:var(--deep);background:#fbfdfb}
 .check-row{display:flex;align-items:center;gap:9px;margin:10px 0;font-size:15px;min-height:44px}
 .tip{display:block;margin-top:4px;line-height:1.5}
-nav{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,640px);display:flex;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(255,255,255,.97);backdrop-filter:blur(10px)}
+nav{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,640px);display:flex;gap:4px;padding:6px 8px;padding-bottom:env(safe-area-inset-bottom);padding-bottom:calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(255,255,255,.97);backdrop-filter:blur(10px)}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:5px 4px;border:none;border-radius:12px;background:transparent;font-size:12px;font-weight:600;color:var(--muted)}
 nav button .nav-ico{font-size:18px;line-height:1.15}
 nav button b{font-weight:600}
@@ -103,9 +103,21 @@ nav button[aria-pressed=true]{background:var(--mint);color:var(--deep)}
 .icon-btn{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:15px}
 @media (min-width:700px){#reader{align-items:center}.sheet{border-radius:18px;max-height:84vh}}
 img{width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#fff}
+.head-right{display:flex;align-items:center;gap:8px}
+.ver{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:2px 6px;background:#fff;font-variant-numeric:tabular-nums;letter-spacing:.2px;font-weight:600}
+.echo{margin-top:14px}
+.echo h3{margin:0 0 4px}
+.feed-log{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.feed-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.feed-item.pending{border-style:dashed;background:#fbfdfb}
+.feed-item>summary{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:11px 0;font-size:13.5px;font-weight:600;list-style:none;min-height:44px;cursor:pointer}
+.feed-item>summary::-webkit-details-marker{display:none}
+.feed-item .feed-state{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed-item .feed-time{font-size:11.5px;color:var(--muted);font-weight:500;white-space:nowrap}
+.feed-item .feed-text{padding:10px 0 12px;margin:0;font-size:13.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);border-top:1px dashed var(--line)}
 [hidden]{display:none!important}
 </style></head><body>
-<header><h1>George AI <span>Pocket</span></h1><button id="refresh" hidden>刷新</button></header>
+<header><h1>George AI <span>Pocket</span></h1><div class="head-right"><span class="ver" id="verTag">v1.5.1</span><button id="refresh" hidden>刷新</button></div></header>
 <form id="login"><article class="login-card"><h2 id="loginTitle">连接 Gitee 加密信箱</h2><small id="loginSub">仅在可信 HTTPS 站点输入凭据。配置可加密保存在本机。</small>
 <div id="fields">
 <input type="password" id="token" autocomplete="off" placeholder="Gitee 私人令牌" required>
@@ -144,7 +156,15 @@ img{width:100%;max-height:220px;object-fit:contain;border-radius:12px;background
 <label class="file-row"><span class="file-btn">🖼️ 选择一张截图</span><input type="file" id="file" accept="image/*"></label>
 <img id="preview" hidden alt="待投喂截图">
 <button id="upload" class="primary wide">识别并生成提案</button>
-<small class="muted tip">批准后写入思考收件箱，驳回将删除提案。长文本 / 文档只生成摘要提案卡，原文另存附件。</small></section>
+<small class="muted tip">批准后写入思考收件箱，驳回将删除提案。长文本 / 文档只生成摘要提案卡，原文另存附件。</small>
+<div id="feedEcho" class="panel echo" hidden>
+<h3>识别结果（已脱敏，可微调）</h3>
+<small id="echoMeta" class="muted"></small>
+<textarea id="echoText"></textarea>
+<div class="row"><button id="echoConfirm" class="primary" type="button">✓ 确认入池</button><button id="echoDiscard" class="subtle" type="button">取消</button></div>
+</div>
+<div class="section-head"><h2>🕘 最近投喂状态</h2><small class="muted">合盖先排队，Mac 唤醒后更新</small></div>
+<div id="feedLog" class="feed-log"></div></section>
 <nav><button type="button"><span class="nav-ico">⚡</span><b>审批与调度</b></button><button type="button"><span class="nav-ico">💡</span><b>捕获</b></button><button type="button"><span class="nav-ico">📥</span><b>投喂</b></button></nav>
 </main>
 <div id="reader" hidden>
@@ -159,7 +179,7 @@ img{width:100%;max-height:220px;object-fit:contain;border-radius:12px;background
 <script type="module">
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const el=(tag,text,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e}
-let token='',kind='想法',timer,busy=false,docName='',feedDocName='',briefsCache=[],focusItems=[],readerItem=null
+let token='',kind='想法',timer,busy=false,docName='',feedDocName='',briefsCache=[],focusItems=[],readerItem=null,lastSnap=null,lastFeedCards=[],pendingFeeds=loadPendingFeeds(),lastFeedName=''
 function toast(msg){clearTimeout(timer);$('#notice').textContent=msg;$('#notice').hidden=false;timer=setTimeout(()=>$('#notice').hidden=true,4600)}
 function tab(n){all('main>section').forEach((s,i)=>s.hidden=n!==i);all('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));scrollTo(0,0);if(n===1)$('#idea').focus()}
 all('nav button').forEach((b,i)=>b.onclick=()=>{tab(i);if(i===0)refresh().catch(()=>{})})
@@ -232,7 +252,7 @@ async function api(path,body,key){
  }
  latest.loaded=0
  toast(uid.slice(0,6)+' 已加密入队，等待 Mac 执行')
- return {queued:true}
+ return {queued:true,id:uid}
 }
 function card(c){
  const box=el('article','','card'), proposal=c.kind==='proposal', options=c.options||[]
@@ -255,6 +275,37 @@ function card(c){
 }
 const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 function fmtTime(iso){if(!iso)return '';const d=new Date(iso);if(isNaN(d))return '';return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}
+function loadPendingFeeds(){try{const xs=JSON.parse(localStorage.getItem('pocket-pending-feeds')||'[]');return Array.isArray(xs)?xs.filter(x=>x&&x.id).slice(0,8):[]}catch{return []}}
+function savePendingFeeds(){try{localStorage.setItem('pocket-pending-feeds',JSON.stringify(pendingFeeds.slice(0,8)))}catch{}}
+function addPendingFeed(entry){pendingFeeds=[entry,...pendingFeeds.filter(x=>x.id!==entry.id)].slice(0,8);savePendingFeeds()}
+function feedStateLabel(st){return st==='recognized'?'✅ 已识别':st==='quarantined'?'🛡 已隔离':st==='failed'?'❌ 识别失败':'⏳ 待 Mac 唤醒识别'}
+function feedServerRow(x){
+ const d=el('details','','feed-item')
+ const sm=el('summary','')
+ sm.append(el('span',feedStateLabel(x.state)+(x.filename?' · '+x.filename:''),'feed-state'),el('span',x.at?fmtTime(new Date(x.at*1000).toISOString()):'','feed-time'))
+ const body=x.text?((x.text||'')+(x.truncated?'\n…（已截短）':'')):(x.state==='quarantined'?'命中隐私红线，已在本机隔离，未入池。':x.state==='failed'?'未识别到文字，请重新投喂。':'（无正文）')
+ d.append(sm,el('div',body,'feed-text'))
+ return d
+}
+function renderFeeds(){
+ const root=$('#feedLog')
+ if(!root)return
+ const server=(lastSnap&&lastSnap.feeds)||[]
+ const matched=pendingFeeds.filter(p=>server.some(x=>x.id===p.id))
+ if(matched.length){pendingFeeds=pendingFeeds.filter(p=>!server.some(x=>x.id===p.id));savePendingFeeds()}
+ const seen=new Set(), rows=[]
+ for(const p of pendingFeeds){
+  const x=server.find(v=>v.id===p.id)
+  if(x){rows.push(feedServerRow(x));seen.add(x.id)}
+  else{
+   const d=el('div','','feed-item pending')
+   d.append(el('span','⏳ 待 Mac 唤醒识别'+(p.filename?' · '+p.filename:''),'feed-state'),el('span',p.at?fmtTime(new Date(p.at).toISOString()):'','feed-time'))
+   rows.push(d)
+  }
+ }
+ for(const x of server){if(!seen.has(x.id))rows.push(feedServerRow(x))}
+ root.replaceChildren(...(rows.length?rows:[el('p','暂无投喂记录。','muted')]))
+}
 function renderFocus(){
  const root=$('#focus-list')
  if(!focusItems.length){root.replaceChildren(el('p','未来 15 天没有到期硬节点。','muted'));return}
@@ -310,9 +361,11 @@ $('#reader-inbox').onclick=run(async()=>{
 })
 async function refresh(){
  const d=await api('snapshot'), jobs=Object.entries(d.tasks||{}), good=!((d.health&&d.health.checks)||[]).some(c=>['warn','bad'].includes(c.level))
+ lastSnap=d
  $('#stats').replaceChildren(...[[d.card_count||0,'待批'],[jobs.reduce((a,[,v])=>a+(v?.length||0),0),'在跑'],[good?'● 正常':'● 注意','健康',good?'ok':'bad']].map(([v,l,c])=>{const x=el('div','');x.append(el('b',v,c),el('small',l));return x}))
  focusItems=(d.focus&&d.focus.items)||[];renderFocus()
  briefsCache=d.briefs||[];renderBriefs()
+ renderFeeds()
  $('#stamp').textContent=d.truncated?'仅展示部分内容':new Date().toLocaleTimeString('zh-CN')
  $('#card-meta').textContent=(d.cards&&d.cards.length)?d.cards.length+' 项':''
  $('#cards').replaceChildren(...((d.cards&&d.cards.length)?d.cards.map(card):[el('article','目前没有待处理事项。','card muted')]))
@@ -458,14 +511,35 @@ $('#upload').onclick=run(async()=>{
  if(!text.trim()&&!image)throw Error('请粘贴文字、上传文档或选择图片')
  const body={text,image}
  if(feedDocName)body.filename=feedDocName
+ lastFeedName=body.filename||''
+ const key=id(),label=body.filename||(image?'截图':'文字')
  toast('正在本机加密…')
- const d=await api('feed',body)
+ const d=await api('feed',body,key)
  if(d.status==='ocr_failed')return toast('OCR 识别失败 · 未读到文字，请裁剪或更换清晰截图')
  $('#memo').value='';$('#file').value='';$('#preview').removeAttribute('src');$('#preview').hidden=true
  if(feedDocName){feedDocName='';$('#docFile').value='';$('#docInfo').textContent=''}
  if(d.status==='quarantined')return toast('命中隐私红线 · 已在本机隔离，未入池')
- tab(0);await refresh()
+ if(d.queued){
+  addPendingFeed({id:d.id||key,at:Date.now(),filename:label})
+  toast('⏳ 已排队 · Mac 唤醒后自动识别')
+  await refresh();return
+ }
+ lastFeedCards=d.cards||[]
+ $('#echoText').value=d.clean||''
+ $('#echoMeta').textContent='已将清洗文本回显 · '+d.count+' 张提案；可直接确认入池，或微调后再确认'
+ $('#feedEcho').hidden=false
+ toast('识别完成，请核对下方文本')
+ await refresh()
 })
+$('#echoConfirm').onclick=run(async()=>{
+ const text=$('#echoText').value.trim()
+ if(!text)throw Error('请填写识别文本')
+ const d=await api('feed/confirm',{text,cards:lastFeedCards,filename:lastFeedName})
+ if(d.status==='quarantined')return toast('命中隐私红线 · 未入池')
+ $('#feedEcho').hidden=true;$('#echoText').value='';lastFeedCards=[];lastFeedName=''
+ toast(d.status==='duplicate'?'收件箱里已有这条记录':'已入池');await refresh()
+})
+$('#echoDiscard').onclick=()=>{$('#feedEcho').hidden=true;$('#echoText').value='';lastFeedCards=[];lastFeedName=''}
 // 主屏幕 App 常驻页面：切回前台 / 定时用带时间戳的请求核对发布版本，变了就带 cache-buster 重新加载。
 async function checkBuild(){
  const mine=document.querySelector('meta[name="pocket-build"]')
@@ -479,13 +553,19 @@ async function checkBuild(){
   location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+'&t='+Date.now())
  }catch{}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkBuild();if(!$('main').hidden&&!busy)refresh().catch(()=>{})}})
 window.addEventListener('pageshow',e=>{if(e.persisted)checkBuild()})
 setTimeout(checkBuild,2500)
 setInterval(()=>{if(!document.hidden)checkBuild()},300000)
+setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!busy&&!all('main>section')[2].hidden&&pendingFeeds.some(p=>!((lastSnap&&lastSnap.feeds)||[]).some(s=>s.id===p.id)))refresh().catch(()=>{})},15000)
 $('#enter').disabled=false
 $('#enter').textContent='进入 Pocket'
 $('#hint').hidden=true
-showSaved()
+if(['127.0.0.1','localhost'].includes(location.hostname)){
+ token=''
+ refresh().then(()=>{enter();toast('已连接本机 · 免登录')}).catch(()=>{showSaved()})
+}else{
+ showSaved()
+}
 
 </script></body></html>
