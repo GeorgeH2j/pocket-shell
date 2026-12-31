@@ -8,25 +8,102 @@
 <meta name="referrer" content="no-referrer">
 <title>George AI Pocket</title>
 <style>
-:root{--ink:#162e29;--muted:#61746e;--deep:#163f36;--paper:#f3f5f1;--line:#dce4df;--mint:#ddf2df}
-*{box-sizing:border-box}#rememberRow{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:15px}body{margin:auto;max-width:640px;background:var(--paper);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--ink);padding:calc(20px + env(safe-area-inset-top)) 18px 130px}
-header,.row,nav,.stats{display:flex;align-items:center;justify-content:space-between;gap:8px}
-h1{font-size:23px;letter-spacing:-.6px;margin:0}h1 span,small,.muted{color:var(--muted)}h2{font-size:20px;margin:26px 0 14px}h3{font-size:17px;margin:8px 0}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 18px}small{font-size:13px}
-button,input,textarea,select{font:inherit;border:1px solid var(--line);border-radius:13px;padding:11px;color:inherit;background:white;max-width:100%}
-button,summary{cursor:pointer;font-size:15px;font-weight:600;min-height:44px}button:disabled{opacity:.5}.primary,[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:white}.danger{color:#a13827}
-article,details,.stats{padding:18px;background:white;border:1px solid var(--line);border-radius:21px;margin:14px 0;overflow-wrap:anywhere}
-.stats{background:var(--deep);color:white;text-align:center;padding:20px 5px}.stats>*{flex:1}.stats small{color:#cedfd6;display:block}.stats b{font-size:24px}.ok{color:#adf1bd}.bad{color:#ffb398}
-.row>*{flex:1}.tag{background:var(--mint);padding:4px 10px;font-size:12px;border-radius:18px;color:var(--deep)}
-textarea,input:not([type=checkbox]),select,.wide{display:block;width:100%;margin:12px 0}textarea{resize:vertical;min-height:180px;line-height:1.7}input[type=checkbox]{accent-color:var(--deep);width:20px;height:20px;vertical-align:middle}
-nav{position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,640px);border-top:1px solid var(--line);background:white;padding:12px 10px calc(12px + env(safe-area-inset-bottom))}
-nav button{border:none;flex:1;padding:10px 2px}nav button:first-child{flex:1.6}
-#tags{display:flex;gap:5px}#tags button{flex:auto;padding:6px 3px;font-size:14px}
-#notice{position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#202d29;color:white;width:max-content;max-width:90%;border-radius:14px;padding:12px 18px;z-index:4}
-summary{padding-top:9px}img{width:100%;max-height:220px;object-fit:contain}
+:root{--ink:#162e29;--muted:#61746e;--deep:#163f36;--paper:#f3f5f1;--line:#dce4df;--mint:#ddf2df;--card:#fff;--warn:#a13827;--r:16px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:auto;max-width:640px;background:var(--paper);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;color:var(--ink);padding:calc(14px + env(safe-area-inset-top)) 12px calc(104px + env(safe-area-inset-bottom))}
+@media (max-width:480px){body{padding-left:10px;padding-right:10px}}
+body.sheet-open{overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 4px}
+h1{font-size:22px;letter-spacing:-.5px;margin:0;font-weight:750}
+h1 span{font-weight:500;color:var(--muted)}
+h2{font-size:19px;line-height:1.35;margin:0}
+h3{font-size:16.5px;line-height:1.45;margin:0}
+p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 10px}
+small,.muted{color:var(--muted);font-size:12.5px}
+button,input,textarea,select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;max-width:100%}
+button,summary{cursor:pointer;font-size:15px;font-weight:600;min-height:44px}
+button:active{transform:scale(.99)}
+button:disabled{opacity:.5}
+.primary{background:var(--deep);border-color:var(--deep);color:#fff}
+.subtle{background:#fff}
+.ghost{background:transparent;color:var(--muted);margin-top:18px}
+.danger{color:var(--warn)}
+.wide{display:block;width:100%;margin:10px 0}
+[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+article,.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:10px 0;overflow-wrap:anywhere}
+article{padding:13px 14px}
+article.card h3{margin:8px 0 4px}
+article.login-card{padding:16px;margin-top:16px}
+#rememberRow{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:15px}
+details.panel{padding:0}
+details.panel>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;font-size:15px;font-weight:650;list-style:none}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary .chev{font-weight:500;font-size:12px;color:var(--muted)}
+details.panel>summary .chev::before{content:"▸ "}
+details.panel[open]>summary .chev::before{content:"▾ "}
+#focus-list{padding:0 14px 10px}
+#tasks,#actions{padding:0 14px 12px}
+#tasks p{margin:6px 0}
+.stats{display:flex;align-items:center;justify-content:space-between;text-align:center;background:var(--deep);color:#fff;border-radius:var(--r);padding:12px 6px;margin:10px 0}
+.stats>*{flex:1}
+.stats small{color:#cedfd6;display:block;font-size:12px}
+.stats b{font-size:22px;line-height:1.25}
+.ok{color:#adf1bd}.bad{color:#ffb398}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 2px 8px}
+.focus-row{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-top:1px dashed var(--line)}
+.focus-row:first-child{border-top:none}
+.focus-date{flex:none;min-width:40px;font-size:12.5px;font-weight:700;color:var(--deep);font-variant-numeric:tabular-nums;padding-top:2px}
+.focus-title{flex:1;font-size:14px;line-height:1.5}
+.focus-days{flex:none;font-size:12px;color:var(--muted);padding-top:3px;white-space:nowrap}
+.focus-days.soon{color:var(--warn);font-weight:700}
+.feed{display:flex;flex-direction:column;gap:8px}
+.brief{display:flex;flex-direction:column;gap:5px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:400;min-height:0}
+.brief-top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.brief-title{display:block;font-size:15.5px;font-weight:650;line-height:1.45}
+.brief-snippet{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;color:var(--muted);line-height:1.5}
+.brief-more{display:block;font-size:12px;color:var(--deep);font-weight:600;margin-top:1px}
+.tag{background:var(--mint);padding:3px 9px;font-size:11.5px;border-radius:14px;color:var(--deep);font-weight:600;white-space:nowrap}
+.tag.advisor{background:#e5e9fb;color:#2f3f8f}
+.tag.prep{background:#fdf0d8;color:#855b10}
+.tag.commitment{background:#e6f0fb;color:#1f4f86}
+.tag.digest{background:var(--mint);color:var(--deep)}
+.when{font-size:12px;color:var(--muted);white-space:nowrap}
+select,input:not([type=checkbox]),textarea{display:block;width:100%;margin:10px 0}
+textarea{resize:vertical;min-height:170px;line-height:1.7;border-radius:14px}
+input[type=checkbox]{accent-color:var(--deep);width:20px;height:20px;vertical-align:middle}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+.row>*{flex:1 1 0;min-width:0}
+#tags{display:flex;gap:6px;margin:10px 0 4px}
+#tags button{flex:1;padding:8px 2px;font-size:13.5px;border-radius:11px;min-height:42px}
+.file-row{position:relative;display:flex;align-items:center;gap:8px;margin:10px 0}
+.file-row input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.file-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:9px 13px;border:1px dashed #b9cbc3;border-radius:12px;font-size:14px;font-weight:600;color:var(--deep);background:#fbfdfb}
+.check-row{display:flex;align-items:center;gap:9px;margin:10px 0;font-size:15px;min-height:44px}
+.tip{display:block;margin-top:4px;line-height:1.5}
+nav{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,640px);display:flex;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(255,255,255,.97);backdrop-filter:blur(10px)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:5px 4px;border:none;border-radius:12px;background:transparent;font-size:12px;font-weight:600;color:var(--muted)}
+nav button .nav-ico{font-size:18px;line-height:1.15}
+nav button b{font-weight:600}
+nav button[aria-pressed=true]{background:var(--mint);color:var(--deep)}
+#notice{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#202d29;color:#fff;width:max-content;max-width:90vw;border-radius:14px;padding:11px 16px;z-index:20;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#reader{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+#reader[hidden]{display:none!important}
+.sheet-backdrop{position:absolute;inset:0;background:rgba(15,30,26,.45)}
+.sheet{position:relative;display:flex;flex-direction:column;width:min(100%,640px);max-height:92vh;max-height:92dvh;background:var(--paper);border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.22);overflow:hidden}
+.sheet-head{display:block;flex:none;padding:14px 16px 10px;border-bottom:1px solid var(--line);background:#fff}
+.sheet-meta{display:flex;align-items:center;gap:8px;margin-bottom:6px;padding-right:44px}
+.sheet-head h3{padding-right:38px}
+.sheet-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 18px;font-size:15px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.sheet-foot{flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+.sheet-foot button{margin:0;flex:1}
+.icon-btn{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:15px}
+@media (min-width:700px){#reader{align-items:center}.sheet{border-radius:18px;max-height:84vh}}
+img{width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#fff}
 [hidden]{display:none!important}
 </style></head><body>
 <header><h1>George AI <span>Pocket</span></h1><button id="refresh" hidden>刷新</button></header>
-<form id="login"><article><h2 id="loginTitle">连接 Gitee 加密信箱</h2><small id="loginSub">仅在可信 HTTPS 站点输入凭据。配置可加密保存在本机。</small>
+<form id="login"><article class="login-card"><h2 id="loginTitle">连接 Gitee 加密信箱</h2><small id="loginSub">仅在可信 HTTPS 站点输入凭据。配置可加密保存在本机。</small>
 <div id="fields">
 <input type="password" id="token" autocomplete="off" placeholder="Gitee 私人令牌" required>
 <input type="password" id="secret" autocomplete="off" placeholder="配对密钥" required>
@@ -37,33 +114,55 @@ summary{padding-top:9px}img{width:100%;max-height:220px;object-fit:contain}
 <button hidden id="forget" class="wide danger" type="button">清除本机记忆</button>
 <small id="hint">若持续停留在这里，请在 Safari 中打开并允许 JavaScript。</small></article></form>
 <main hidden><small id="receipts"></small>
-<section><div class="stats" id="stats"></div><div class="row"><h2>待我处理</h2><small id="stamp" style="text-align:right"></small></div>
-<div id="reviews" aria-live="polite"></div><div id="cards"></div><details><summary>任务与调度</summary><div id="tasks"></div><div id="actions"></div></details>
-<button id="logout" class="wide">断开连接</button></section>
-<section hidden><h2>捕获瞬间想法</h2><div id="tags"></div>
-<textarea id="idea" maxlength="2000" placeholder="写下来，或用键盘听写…" enterkeyhint="enter"></textarea>
-<label><input type="checkbox" id="advisor"> /advisor 红队挑战</label>
-<button class="primary wide" id="send">发送到收件箱</button></section>
-<section hidden><h2>投喂业务上下文</h2>
-<small>在 Mac 离线识别和脱敏。请勿上传真实敏感资料。</small>
-<button id="paste" class="wide">粘贴群聊或纪要</button>
-<textarea id="memo" maxlength="20000" placeholder="也可长按粘贴…"></textarea>
-<label>选择一张截图<input type="file" id="file" accept="image/*"></label>
+<section>
+<details class="panel" id="focus" open><summary><span>🎯 本周焦点与近期检查点</span><small class="chev">展开 / 收起</small></summary><div id="focus-list"></div></details>
+<div class="stats" id="stats"></div>
+<div class="section-head"><h2>📰 简报流</h2><small id="stamp" class="muted"></small></div>
+<div id="briefs" class="feed" aria-live="polite"></div>
+<div class="section-head"><h2>待我处理</h2><small id="card-meta" class="muted"></small></div>
+<div id="reviews" hidden></div><div id="cards"></div>
+<details class="panel"><summary><span>任务与调度</span><small class="chev">展开 / 收起</small></summary><div id="tasks"></div><div id="actions"></div></details>
+<button id="logout" class="wide ghost">断开连接</button>
+</section>
+<section hidden><h2>💡 捕获瞬间想法</h2>
+<div id="tags" role="group" aria-label="记录类型"></div>
+<textarea id="idea" placeholder="写下来，或用键盘听写…" enterkeyhint="enter"></textarea>
+<label class="file-row"><span class="file-btn">📄 上传 .md / .txt 文档</span><input type="file" id="ideaFile" accept=".md,.txt,text/markdown,text/plain"></label>
+<small id="ideaFileInfo" class="muted"></small>
+<label class="check-row"><input type="checkbox" id="advisor"> /advisor 红队挑战</label>
+<button class="primary wide" id="send">发送到收件箱</button>
+<small class="muted tip">超过 800 字或上传文档时，原文另存 inbox_attachments，收件箱只记摘要与相对链接。</small></section>
+<section hidden><h2>📥 投喂业务上下文</h2>
+<small class="muted">在 Mac 离线识别和脱敏。请勿上传真实敏感资料。</small>
+<button id="paste" class="wide subtle">粘贴群聊或纪要</button>
+<textarea id="memo" placeholder="也可长按粘贴，或下面上传文档…"></textarea>
+<label class="file-row"><span class="file-btn">📄 上传 .md / .txt 文档</span><input type="file" id="docFile" accept=".md,.txt,text/markdown,text/plain"></label>
+<small id="docInfo" class="muted"></small>
+<label class="file-row"><span class="file-btn">🖼️ 选择一张截图</span><input type="file" id="file" accept="image/*"></label>
 <img id="preview" hidden alt="待投喂截图">
 <button id="upload" class="primary wide">识别并生成提案</button>
-<small>批准后写入思考收件箱，驳回将删除提案。</small></section>
-<nav><button>⚡ 审批与调度</button><button>💡 捕获</button><button>📥 投喂</button></nav>
-</main><div id="notice" role="status" hidden></div>
+<small class="muted tip">批准后写入思考收件箱，驳回将删除提案。长文本 / 文档只生成摘要提案卡，原文另存附件。</small></section>
+<nav><button type="button"><span class="nav-ico">⚡</span><b>审批与调度</b></button><button type="button"><span class="nav-ico">💡</span><b>捕获</b></button><button type="button"><span class="nav-ico">📥</span><b>投喂</b></button></nav>
+</main>
+<div id="reader" hidden>
+<div class="sheet-backdrop" id="reader-backdrop"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+<header class="sheet-head"><div class="sheet-meta"><span id="reader-tag" class="tag"></span><small id="reader-time" class="muted"></small></div><h3 id="reader-title"></h3><button id="reader-close" class="icon-btn" aria-label="关闭" type="button">✕</button></header>
+<div id="reader-body" class="sheet-body"></div>
+<div class="sheet-foot"><button id="reader-archive" class="wide subtle" type="button">✓ 已阅归档</button><button id="reader-inbox" class="primary wide" type="button">↪ 转入 inbox</button></div>
+</section>
+</div>
+<div id="notice" role="status" hidden></div>
 <script type="module">
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const el=(tag,text,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e}
-let token='',kind='想法',timer,busy=false
+let token='',kind='想法',timer,busy=false,docName='',feedDocName='',briefsCache=[],focusItems=[],readerItem=null
 function toast(msg){clearTimeout(timer);$('#notice').textContent=msg;$('#notice').hidden=false;timer=setTimeout(()=>$('#notice').hidden=true,4600)}
-function tab(n){all('section').forEach((s,i)=>s.hidden=n!==i);all('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));scrollTo(0,0);if(n===1)$('#idea').focus()}
-all('nav button').forEach((b,i)=>b.onclick=()=>{tab(i);if(i===0)syncReviews()})
+function tab(n){all('main>section').forEach((s,i)=>s.hidden=n!==i);all('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));scrollTo(0,0);if(n===1)$('#idea').focus()}
+all('nav button').forEach((b,i)=>b.onclick=()=>{tab(i);if(i===0)refresh().catch(()=>{})})
 function run(fn){return async e=>{e?.preventDefault();if(busy)return;busy=true;const b=e?.currentTarget;if(b)b.disabled=true
 try{await fn()}catch(err){toast(err.message)}finally{busy=false;if(b)b.disabled=false}}}
-function button(text,fn,cls=''){const b=el('button',text,cls);b.onclick=run(fn);return b}
+function button(text,fn,cls=''){const b=el('button',text,cls);b.type='button';b.onclick=run(fn);return b}
 // 仅嵌入独立 HTTPS 页面。明文凭据只保留在当前页面内存；可选的本机记忆在 web/index.html 中加密保存。
 const repo='georgehu666/george-ai-os',branch='pocket-relay',queuePath='pocket/queue.enc',snapPath='pocket/snapshot.enc'
 const utf=new TextEncoder()
@@ -133,56 +232,89 @@ async function api(path,body,key){
  return {queued:true}
 }
 function card(c){
- const box=el('article',''), proposal=c.kind==='proposal'
+ const box=el('article','','card'), proposal=c.kind==='proposal', options=c.options||[]
  box.append(el('span',proposal?'提案 · '+c.category:'中台 · #'+c.id,'tag'),el('h3',c.title),el('p',c.text+(c.truncated?'…（内容已截短）':'')))
  if(c.comment)box.append(el('p','附言 · '+c.comment,'muted'))
  const select=el('select','')
- if(c.options.length>1){select.add(new Option('请选择处理方式',''));c.options.forEach((o,i)=>select.add(new Option(o,i)));box.append(select)}
+ if(options.length>1){select.add(new Option('请选择处理方式',''));options.forEach((o,i)=>select.add(new Option(o,i)));box.append(select)}
  const row=el('div','','row')
  for(const [name,action,cls] of [['批准','approve','primary'],['附言','comment',''],['驳回','reject','danger']]){
  row.append(button(name,async()=>{
  const data={action,version:c.version}
  if(action==='comment'){data.comment=prompt(proposal?'给提案附言':'提交后将正式回答或关闭此卡');if(!data.comment?.trim())return}
- if(action==='approve'&&!proposal&&c.options.length>1){if(!select.value)throw Error('请先选择处理方式');data.choice=Number(select.value)}
+ if(action==='approve'&&!proposal&&options.length>1){if(!select.value)throw Error('请先选择处理方式');data.choice=Number(select.value)}
  if(action==='reject'&&!confirm('确认驳回并关闭？'))return
  const d=await api('cards/'+c.id+'/decide',data)
+ if(!d.queued)toast(d.status==='quarantined'?'敏感附言已隔离':'已处理')
  await refresh()
  },cls))}
  box.append(row);return box
 }
 const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
-let reviewSeq=0
-async function syncReviews(){
- const seq=++reviewSeq
- try{
-  const {reviews}=await api('advisor')
-  if(seq!==reviewSeq)return
-  const root=$('#reviews'), ids=reviews.map(c=>c.id).join(',')
-  if(root.dataset.ids===ids)return
-  const boxes=reviews.map(c=>{
-   const box=el('article',''), details=el('details','')
-   details.open=!!document.getElementById('review-'+c.id)?.open
-   details.id='review-'+c.id
-   const summary=el('summary','展开全文')
-   details.ontoggle=()=>summary.textContent=details.open?'收起全文':'展开全文'
-   details.append(summary,el('p',c.text))
-   box.append(el('span','红队复盘 · '+new Date(c.createdAt).toLocaleString('zh-CN'),'tag'),
-     el('h3',c.title),el('p',c.text.slice(0,92)+(c.text.length>92?'…':''),'muted'),details,
-     button('已阅归档',async()=>{await api('advisor/'+c.id+'/archive',{});await syncReviews()},'wide'))
-   return box
-  })
-  root.replaceChildren(...boxes);root.dataset.ids=ids
- }catch{toast('红队结果暂未同步，请刷新')}
+function fmtTime(iso){if(!iso)return '';const d=new Date(iso);if(isNaN(d))return '';return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}
+function renderFocus(){
+ const root=$('#focus-list')
+ if(!focusItems.length){root.replaceChildren(el('p','未来 15 天没有到期硬节点。','muted'));return}
+ root.replaceChildren(...focusItems.map(it=>{
+  const row=el('div','','focus-row')
+  const date=el('span',String(it.date||'').slice(5).replace('-','/'),'focus-date')
+  const title=el('span',it.title,'focus-title')
+  const days=el('span',it.days===0?'今天':it.days===1?'明天':it.days+' 天后','focus-days'+(it.days<=3?' soon':''))
+  row.append(date,title,days);return row
+ }))
 }
-setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('section').hidden&&!busy)syncReviews()},15000)
+function renderBriefs(){
+ const root=$('#briefs')
+ if(!briefsCache.length){root.replaceChildren(el('p','暂无简报。日报、会前准备、承诺提醒和 Advisor 复盘会出现在这里。','muted'));return}
+ root.replaceChildren(...briefsCache.map(b=>{
+  const btn=el('button','','brief');btn.type='button'
+  const top=el('span','','brief-top')
+  top.append(el('span',b.label,'tag '+(b.family||'')),el('span',fmtTime(b.createdAt),'when'))
+  const body=(b.text||'').replace(/\s+/g,' ').trim()
+  btn.append(top,el('span',b.title,'brief-title'),el('span',body.slice(0,90)+(body.length>90?'…':''),'brief-snippet'),el('span',b.truncated?'阅读全文（已截短） ›':'阅读全文 ›','brief-more'))
+  btn.onclick=()=>openReader(b)
+  return btn
+ }))
+}
+function openReader(b){
+ readerItem=b
+ $('#reader-tag').textContent=b.label||'简报'
+ $('#reader-tag').className='tag '+(b.family||'')
+ $('#reader-time').textContent=fmtTime(b.createdAt)
+ $('#reader-title').textContent=b.title
+ $('#reader-body').textContent=(b.text||'')+(b.truncated?'\n\n…（内容已截短，完整版请在 Mac 上查看）':'')
+ $('#reader').hidden=false;document.body.classList.add('sheet-open')
+ $('#reader-body').scrollTop=0;$('#reader-close').focus()
+}
+function closeReader(){$('#reader').hidden=true;document.body.classList.remove('sheet-open');readerItem=null}
+$('#reader-close').onclick=closeReader
+$('#reader-backdrop').onclick=closeReader
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#reader').hidden)closeReader()})
+$('#reader-archive').onclick=run(async()=>{
+ if(!readerItem)return
+ const b=readerItem
+ const d=await api('briefs/'+b.id+'/archive',{})
+ closeReader()
+ if(!d.queued){toast('已阅归档');await refresh()}
+})
+$('#reader-inbox').onclick=run(async()=>{
+ if(!readerItem)return
+ const b=readerItem
+ const d=await api('briefs/'+b.id+'/to_inbox',{})
+ closeReader()
+ if(!d.queued)toast(d.status==='duplicate'?'收件箱里已有这条记录':'已转入收件箱')
+ await refresh()
+})
 async function refresh(){
- const d=await api('snapshot'), jobs=Object.entries(d.tasks), good=!d.health.checks.some(c=>['warn','bad'].includes(c.level))
- $('#stats').replaceChildren(...[[d.card_count,'待批'],[jobs.reduce((a,[,v])=>a+(v?.length||0),0),'在跑'],[good?'● 正常':'● 注意','健康',good?'ok':'bad']].map(([v,l,c])=>{const x=el('div','');x.append(el('b',v,c),el('small',l));return x}))
- await syncReviews()
- $('#stamp').textContent=d.truncated?'仅展示部分卡片':new Date().toLocaleTimeString('zh-CN')
- $('#cards').replaceChildren(...(d.cards.length?d.cards.map(card):[el('article','目前没有待处理事项。','muted')]))
+ const d=await api('snapshot'), jobs=Object.entries(d.tasks||{}), good=!((d.health&&d.health.checks)||[]).some(c=>['warn','bad'].includes(c.level))
+ $('#stats').replaceChildren(...[[d.card_count||0,'待批'],[jobs.reduce((a,[,v])=>a+(v?.length||0),0),'在跑'],[good?'● 正常':'● 注意','健康',good?'ok':'bad']].map(([v,l,c])=>{const x=el('div','');x.append(el('b',v,c),el('small',l));return x}))
+ focusItems=(d.focus&&d.focus.items)||[];renderFocus()
+ briefsCache=d.briefs||[];renderBriefs()
+ $('#stamp').textContent=d.truncated?'仅展示部分内容':new Date().toLocaleTimeString('zh-CN')
+ $('#card-meta').textContent=(d.cards&&d.cards.length)?d.cards.length+' 项':''
+ $('#cards').replaceChildren(...((d.cards&&d.cards.length)?d.cards.map(card):[el('article','目前没有待处理事项。','card muted')]))
  $('#tasks').replaceChildren(...jobs.map(([k,v])=>el('p',k+' · '+(v?v.map(j=>j.title+' / '+j.state).join('\n')||'空闲':'不可用'))))
- $('#actions').replaceChildren(...d.capabilities.map(c=>button(c.name,async()=>{
+ $('#actions').replaceChildren(...(d.capabilities||[]).map(c=>button(c.name,async()=>{
  const params={}
  if(c.id==='personal.app_status'){params.app=prompt('codex / claude / antigravity','codex');if(!params.app)return}
  if(['ops.sop_qa','ops.data_query'].includes(c.id)){params.question=prompt('输入问题');if(!params.question)return}
@@ -279,14 +411,28 @@ for(const k of ['想法','决策候选','问题','待复盘']){
  const b=button(k,()=>{kind=k;all('#tags button').forEach(t=>t.setAttribute('aria-pressed',t===b));$('#idea').focus()})
  b.setAttribute('aria-pressed',k===kind);$('#tags').append(b)
 }
+const readDoc=(input,info,apply)=>async()=>{
+ const file=input.files[0];info.textContent=''
+ if(!file)return
+ if(!/\.(md|txt)$/i.test(file.name)){input.value='';toast('仅支持 .md / .txt 文档');return}
+ if(file.size>2*1024*1024){input.value='';toast('文档过大（上限 2MB）');return}
+ const text=await file.text()
+ if(text.length>200000){input.value='';toast('文档过长（上限 20 万字）');return}
+ apply(file.name,text);info.textContent='已载入 '+file.name+' · '+text.length+' 字'
+}
+$('#ideaFile').onchange=readDoc($('#ideaFile'),$('#ideaFileInfo'),(name,text)=>{docName=name;$('#idea').value=text})
+$('#docFile').onchange=readDoc($('#docFile'),$('#docInfo'),(name,text)=>{feedDocName=name;$('#memo').value=text})
 let retry
 $('#send').onclick=run(async()=>{
  const body={type:kind,text:$('#idea').value.trim(),advisor:$('#advisor').checked}
+ if(docName)body.filename=docName
  if(!body.text)throw Error('请填写内容')
  if(retry?.body!==JSON.stringify(body))retry={body:JSON.stringify(body),key:id()}
  const d=await api('inbox',body,retry.key)
  if(d.partial)throw Error('已入箱，复盘未确认，可重试')
- retry=null;$('#idea').value='';$('#advisor').checked=false;if(!d.queued)toast(body.advisor?'已入池，红队复盘生成中，完成后将出现在审批页':'已记入收件箱')
+ retry=null;$('#idea').value='';$('#advisor').checked=false
+ if(docName){docName='';$('#ideaFile').value='';$('#ideaFileInfo').textContent=''}
+ if(!d.queued)toast(body.advisor?'已入池，红队复盘生成中，完成后将出现在审批页':'已记入收件箱')
 })
 $('#paste').onclick=run(async()=>{try{$('#memo').value=await navigator.clipboard.readText()}catch{$('#memo').focus();toast('请在输入框长按粘贴')}})
 $('#file').onchange=async()=>{
@@ -306,11 +452,14 @@ $('#file').onchange=async()=>{
 }
 $('#upload').onclick=run(async()=>{
  const text=$('#memo').value,image=$('#preview').getAttribute('src')||''
- if(!text.trim()&&!image)throw Error('请粘贴文字或选择图片')
+ if(!text.trim()&&!image)throw Error('请粘贴文字、上传文档或选择图片')
+ const body={text,image}
+ if(feedDocName)body.filename=feedDocName
  toast('正在本机加密…')
- const d=await api('feed',{text,image})
+ const d=await api('feed',body)
  if(d.status==='ocr_failed')return toast('OCR 识别失败 · 未读到文字，请裁剪或更换清晰截图')
  $('#memo').value='';$('#file').value='';$('#preview').removeAttribute('src');$('#preview').hidden=true
+ if(feedDocName){feedDocName='';$('#docFile').value='';$('#docInfo').textContent=''}
  if(d.status==='quarantined')return toast('命中隐私红线 · 已在本机隔离，未入池')
  tab(0);await refresh()
 })
