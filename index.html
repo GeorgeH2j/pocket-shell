@@ -9,7 +9,7 @@
 <title>George AI Pocket</title>
 <style>
 :root{--ink:#162e29;--muted:#61746e;--deep:#163f36;--paper:#f3f5f1;--line:#dce4df;--mint:#ddf2df}
-*{box-sizing:border-box}body{margin:auto;max-width:640px;background:var(--paper);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--ink);padding:calc(20px + env(safe-area-inset-top)) 18px 130px}
+*{box-sizing:border-box}#rememberRow{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:15px}body{margin:auto;max-width:640px;background:var(--paper);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--ink);padding:calc(20px + env(safe-area-inset-top)) 18px 130px}
 header,.row,nav,.stats{display:flex;align-items:center;justify-content:space-between;gap:8px}
 h1{font-size:23px;letter-spacing:-.6px;margin:0}h1 span,small,.muted{color:var(--muted)}h2{font-size:20px;margin:26px 0 14px}h3{font-size:17px;margin:8px 0}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 18px}small{font-size:13px}
 button,input,textarea,select{font:inherit;border:1px solid var(--line);border-radius:13px;padding:11px;color:inherit;background:white;max-width:100%}
@@ -26,9 +26,16 @@ summary{padding-top:9px}img{width:100%;max-height:220px;object-fit:contain}
 [hidden]{display:none!important}
 </style></head><body>
 <header><h1>George AI <span>Pocket</span></h1><button id="refresh" hidden>刷新</button></header>
-<form id="login"><article><h2>连接 Gitee 加密信箱</h2><small>仅在可信 HTTPS 站点输入凭据。关闭页面后需重新配对。</small>
+<form id="login"><article><h2 id="loginTitle">连接 Gitee 加密信箱</h2><small id="loginSub">仅在可信 HTTPS 站点输入凭据。配置可加密保存在本机。</small>
+<div id="fields">
 <input type="password" id="token" autocomplete="off" placeholder="Gitee 私人令牌" required>
-<input type="password" id="secret" autocomplete="off" placeholder="配对密钥" required><button disabled id="enter" class="primary wide">已连接 Mac，正在加载…</button><small id="hint">若持续停留在这里，请在 Safari 中打开并允许 JavaScript。</small></article></form>
+<input type="password" id="secret" autocomplete="off" placeholder="配对密钥" required>
+<label id="rememberRow"><input type="checkbox" id="remember" checked> 在此设备记住配置</label>
+</div>
+<button disabled id="enter" class="primary wide">已连接 Mac，正在加载…</button>
+<button hidden id="unlock" class="primary wide" type="button">进入 Pocket</button>
+<button hidden id="forget" class="wide danger" type="button">清除本机记忆</button>
+<small id="hint">若持续停留在这里，请在 Safari 中打开并允许 JavaScript。</small></article></form>
 <main hidden><small id="receipts"></small>
 <section><div class="stats" id="stats"></div><div class="row"><h2>待我处理</h2><small id="stamp" style="text-align:right"></small></div>
 <div id="reviews" aria-live="polite"></div><div id="cards"></div><details><summary>任务与调度</summary><div id="tasks"></div><div id="actions"></div></details>
@@ -57,7 +64,7 @@ all('nav button').forEach((b,i)=>b.onclick=()=>{tab(i);if(i===0)syncReviews()})
 function run(fn){return async e=>{e?.preventDefault();if(busy)return;busy=true;const b=e?.currentTarget;if(b)b.disabled=true
 try{await fn()}catch(err){toast(err.message)}finally{busy=false;if(b)b.disabled=false}}}
 function button(text,fn,cls=''){const b=el('button',text,cls);b.onclick=run(fn);return b}
-// 仅嵌入独立 HTTPS 页面。凭据和解密后的数据仅保留在当前页面内存。
+// 仅嵌入独立 HTTPS 页面。明文凭据只保留在当前页面内存；可选的本机记忆在 web/index.html 中加密保存。
 const repo='georgehu666/george-ai-os',branch='pocket-relay',queuePath='pocket/queue.enc',snapPath='pocket/snapshot.enc'
 const utf=new TextEncoder()
 function from64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
@@ -80,6 +87,7 @@ async function unseal(key,path,b64){
 }
 // 互操作测试边界
 let relayKey,latest
+function resetRelay(){relayKey=null;latest=null}
 async function remote(suffix,body){
  const r=await fetch('https://gitee.com/api/v5/repos/'+repo+suffix,{
   method:body?'PUT':'GET',redirect:'error',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
@@ -181,7 +189,90 @@ async function refresh(){
  await api('dispatch',{capability:c.id,params},id())
  },'wide')))
 }
-$('#login').onsubmit=run(async()=>{relayKey=null;latest=null;token=$('#token').value.trim();await refresh();$('#token').value='';$('#secret').value='';$('#login').hidden=true;$('main').hidden=$('#refresh').hidden=false;tab(0)})
+const fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+const vault={db:null,
+ open(){return new Promise((ok,no)=>{if(!crypto.subtle||!indexedDB)return no(Error('本机不支持'));if(this.db)return ok(this.db)
+  const q=indexedDB.open('pocket-vault',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.db=q.result;ok(this.db)};q.onerror=()=>no(q.error)})},
+ async get(k){const db=await this.open();return new Promise((ok,no)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
+ async set(k,v){const db=await this.open();return new Promise((ok,no)=>{const q=db.transaction('kv','readwrite').objectStore('kv').put(v,k);q.onsuccess=()=>ok();q.onerror=()=>no(q.error)})},
+ async del(k){const db=await this.open();return new Promise((ok,no)=>{const q=db.transaction('kv','readwrite').objectStore('kv').delete(k);q.onsuccess=()=>ok();q.onerror=()=>no(q.error)})}}
+const rememberable=()=>!!(window.isSecureContext&&crypto.subtle&&indexedDB)
+async function saveRemember(t,k){
+ let d=await vault.get('dk')
+ if(!d){d=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));await vault.set('dk',d)}
+ const key=await crypto.subtle.importKey('raw',fromB64(d),'AES-GCM',false,['encrypt'])
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify({t,k})))
+ await vault.set('remember',{iv,ct,at:Date.now()})
+}
+async function loadRemember(){
+ if(!rememberable())return null
+ try{const d=await vault.get('dk'),rec=await vault.get('remember');if(!d||!rec)return null
+  const key=await crypto.subtle.importKey('raw',fromB64(d),'AES-GCM',false,['decrypt'])
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:rec.iv},key,rec.ct)))}catch{return null}
+}
+async function clearRemember(){try{await vault.del('remember');await vault.del('dk');await vault.del('passkey')}catch{}}
+async function passkeyMake(){
+ try{
+  if(!window.PublicKeyCredential||!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())return false
+  const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'George AI Pocket'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'george',displayName:'George'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}})
+  if(!cred)return false
+  await vault.set('passkey',{id:b64u(cred.rawId)});return true
+ }catch{return false}
+}
+async function passkeyCheck(){
+ if(!window.PublicKeyCredential)return 'none'
+ let pk;try{pk=await vault.get('passkey')}catch{}
+ if(!pk)return 'none'
+ try{const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64u(pk.id)}],userVerification:'required',timeout:60000}});return a?'ok':'fail'}
+ catch(e){return e?.name==='NotAllowedError'?'cancel':'fail'}
+}
+function enter(){
+ const sec=$('#secret');if(sec)sec.value=''
+ $('#token').value=''
+ $('#login').hidden=true;$('main').hidden=$('#refresh').hidden=false;tab(0)
+}
+function fillCreds(c){$('#token').value=c.t;const sec=$('#secret');if(sec)sec.value=c.k||''}
+let remembered=null
+async function showSaved(){
+ if(!rememberable()){$('#rememberRow').hidden=true;return}
+ remembered=await loadRemember()
+ if(!remembered||!remembered.t)return
+ all('#fields,#enter,#hint').forEach(e=>e.hidden=true)
+ $('#loginTitle').textContent='欢迎回来'
+ $('#loginSub').textContent='已在此设备加密记住配置，点击解锁即可进入。'
+ $('#unlock').hidden=false;$('#forget').hidden=false
+ let pk=null;try{pk=await vault.get('passkey')}catch{}
+ $('#unlock').textContent=pk?'用 Face ID / 设备密码解锁':'进入 Pocket'
+}
+$('#login').onsubmit=run(async()=>{
+ token=$('#token').value.trim()
+ if(typeof resetRelay==='function')resetRelay()
+ await refresh()
+ const sec=$('#secret'),key=sec?sec.value.trim():''
+ if(rememberable()&&$('#remember').checked){
+  let face=false
+  try{await saveRemember(token,key);if(!await vault.get('passkey'))face=await passkeyMake()}catch{}
+  toast(face?'已记住此设备，下次用 Face ID 解锁':'已在此设备记住配置，下次点一下即可进入')
+ }
+ enter()
+})
+$('#unlock').onclick=run(async()=>{
+ if(!remembered||!remembered.t)throw Error('本机记忆已失效，请重新输入凭据')
+ const v=await passkeyCheck()
+ if(v==='cancel')throw Error('已取消解锁')
+ if(v==='fail')throw Error('Face ID / 设备密码未通过，请重试')
+ if(typeof resetRelay==='function')resetRelay()
+ token=remembered.t;fillCreds(remembered)
+ await refresh()
+ enter()
+})
+$('#forget').onclick=run(async()=>{
+ if(!confirm('清除此设备保存的令牌和配对密钥？清除后需重新输入（Face ID 通行密钥可在 iPhone 设置→密码中删除）。'))return
+ await clearRemember();location.reload()
+})
 $('#logout').onclick=()=>location.reload()
 $('#refresh').onclick=run(refresh)
 for(const k of ['想法','决策候选','问题','待复盘']){
@@ -226,5 +317,6 @@ $('#upload').onclick=run(async()=>{
 $('#enter').disabled=false
 $('#enter').textContent='进入 Pocket'
 $('#hint').hidden=true
+showSaved()
 
 </script></body></html>
