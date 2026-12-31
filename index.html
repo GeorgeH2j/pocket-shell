@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#163f36">
+<meta name="pocket-build" content="adf7fea97003">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="referrer" content="no-referrer">
 <title>George AI Pocket</title>
 <style>
@@ -463,6 +466,23 @@ $('#upload').onclick=run(async()=>{
  if(d.status==='quarantined')return toast('命中隐私红线 · 已在本机隔离，未入池')
  tab(0);await refresh()
 })
+// 主屏幕 App 常驻页面：切回前台 / 定时用带时间戳的请求核对发布版本，变了就带 cache-buster 重新加载。
+async function checkBuild(){
+ const mine=document.querySelector('meta[name="pocket-build"]')
+ if(!mine||!mine.content||mine.content==='dev')return
+ try{
+  const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'})
+  if(!r.ok)return
+  const m=(await r.text()).match(/<meta name="pocket-build" content="([^"]+)"/)
+  if(!m||!m[1]||m[1]===mine.content)return
+  try{if(sessionStorage.getItem('pocket-reload')===m[1])return;sessionStorage.setItem('pocket-reload',m[1])}catch{}
+  location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+'&t='+Date.now())
+ }catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()})
+window.addEventListener('pageshow',e=>{if(e.persisted)checkBuild()})
+setTimeout(checkBuild,2500)
+setInterval(()=>{if(!document.hidden)checkBuild()},300000)
 $('#enter').disabled=false
 $('#enter').textContent='进入 Pocket'
 $('#hint').hidden=true
